@@ -1,4 +1,4 @@
-/* v1.2.0 zaehlerkaskade-flow-card: animierter Stromfluss fuer die Zaehlerkaskade (Netz > Z1 > WP / Z2 > Haus) */
+/* v1.2.1 zaehlerkaskade-flow-card: animierter Stromfluss fuer die Zaehlerkaskade (Netz > Z1 > WP / Z2 > Haus) */
 (()=>{
 const NS="http://www.w3.org/2000/svg";
 const C={grid:"#5aa9ff",pv:"#ffc542",bat:"#3ddc97",wp:"#ff8a3d",eg:"#e6d65a",og:"#b57bff",allg:"#e46fb5",wb:"#4fd6d0"};
@@ -66,7 +66,7 @@ function draw(s){
   if(side){const t=el("text",{x:58,y:-2,class:"lbl"},g);t.textContent=label;t.style.textAnchor="start";
    if(sub){const u=el("text",{x:58,y:14,class:"lbl"},g);u.textContent=sub;u.style.textAnchor="start";u.style.fill=col}}
   else{el("text",{y:up?-76:66,class:"lbl"},g).textContent=label;
-  if(sub)el("text",{y:up?-60:82,class:"lbl",fill:col},g).textContent=sub;}
+  if(sub){const u=el("text",{y:up?-60:82,class:"lbl"},g);u.textContent=sub;u.style.fill=col}}
  };
  const dirTxt=w=>w>=20?"Bezug":w<=-20?"Einspeisung":"";
  node("netz","M12 2v20M7 22l5-20 5 20M8 9h8M9.5 14.5h5M4 6h16","Netz",fmt(z1),z1>=0?C.grid:C.pv,dirTxt(z1));
@@ -91,13 +91,13 @@ class ZaehlerkaskadeFlowCard extends HTMLElement{
   if(!this._root){this._root=this.attachShadow({mode:"open"});
    this._root.innerHTML=`<style>
 :host{display:block}
-.card.glass .node .lbl{stroke:none}
+.card.glass .node .lbl{stroke:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.65))}
 .card.glass{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));backdrop-filter:blur(18px)}.card{border:1px solid rgba(255,255,255,.14);border-radius:24px;background:linear-gradient(160deg,#16213f,#0d1430);padding:10px;--tx:#e8ecf6;--mut:#8f9ab5}
 svg{width:100%;height:auto;display:block}
 .node .ring{stroke-width:2}.node .base{fill:#111a35}.node .tint{fill:rgba(255,255,255,.05)}.node .ico2{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.node .tag{font-size:19px;font-weight:600;letter-spacing:.04em}
 .node text{fill:var(--tx);text-anchor:middle}
-.node .val{font-size:17px;font-weight:600}
-.node .lbl{font-size:12px;fill:var(--mut);paint-order:stroke;stroke:#0d1430;stroke-width:6px;stroke-linejoin:round}
+.node .val{font-size:18px;font-weight:700}
+.node .lbl{font-size:13.5px;font-weight:500;fill:#dbe3f5;paint-order:stroke;stroke:#0d1430;stroke-width:6px;stroke-linejoin:round}
 .node .ico{font-size:22px}
 </style><div class="card ${c.glass?"glass":""}"><svg viewBox="0 0 860 640"></svg></div>`;
    svg=this._svg=this._root.querySelector("svg");
@@ -117,6 +117,6 @@ svg{width:100%;height:auto;display:block}
 }
 customElements.define("zaehlerkaskade-flow-card",ZaehlerkaskadeFlowCard);
 window.customCards=window.customCards||[];
-console.info("%c ZAEHLERKASKADE-FLOW-CARD %c v1.2.0","color:#fff;background:#3b82f6","");
+console.info("%c ZAEHLERKASKADE-FLOW-CARD %c v1.2.1","color:#fff;background:#3b82f6","");
 window.customCards.push({type:"zaehlerkaskade-flow-card",name:"Zaehlerkaskade Stromfluss"});
 })();
