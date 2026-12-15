@@ -1,21 +1,21 @@
-/* v1.1.0 zaehlerkaskade-flow-card: animierter Stromfluss fuer die Zaehlerkaskade (Netz > Z1 > WP / Z2 > Haus) */
+/* v1.2.0 zaehlerkaskade-flow-card: animierter Stromfluss fuer die Zaehlerkaskade (Netz > Z1 > WP / Z2 > Haus) */
 (()=>{
 const NS="http://www.w3.org/2000/svg";
 const C={grid:"#5aa9ff",pv:"#ffc542",bat:"#3ddc97",wp:"#ff8a3d",eg:"#e6d65a",og:"#b57bff",allg:"#e46fb5",wb:"#4fd6d0"};
-const P={ // node positions
- netz:[80,260],z1:[230,260],hub:[470,260],
- pv:[470,110],bat:[330,110],wp:[230,500],
- eg:[760,80],og:[760,225],allg:[760,380],wb:[760,535]};
+const P_WIDE={netz:[80,260],z1:[230,260],hub:[470,260],pv:[470,110],bat:[330,110],wp:[230,500],eg:[760,80],og:[760,225],allg:[760,380],wb:[760,535]};
+const P_COMPACT={netz:[260,120],z1:[260,235],wp:[440,235],hub:[260,390],pv:[90,310],bat:[90,490],eg:[70,650],og:[190,650],allg:[310,650],wb:[430,650]};
+let P=P_WIDE,COMPACT=false;
 let svg;
 function el(n,a={},p=svg){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e}
 const fmt=w=>{w=Math.abs(w);return w>=1000?(w/1000).toFixed(1).replace(".",",")+" kW":Math.round(w)+" W"};
 function curve(a,b){const [x1,y1]=P[a],[x2,y2]=P[b];
  if(Math.abs(y1-y2)<4)return `M${x1},${y1} L${x2},${y2}`;
  if(Math.abs(x1-x2)<4)return `M${x1},${y1} L${x2},${y2}`;
+ if(Math.abs(y2-y1)>Math.abs(x2-x1)){const my=(y1+y2)/2;return `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`}
  const mx=(x1+x2)/2; return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`}
 function reverse(a,b){return curve(b,a)}
 function draw(s){
- svg.innerHTML="";
+ svg.innerHTML="";svg.setAttribute("viewBox",COMPACT?"0 0 520 770":"0 0 860 640");
  const load=s.eg+s.og+s.allg+s.wb;
  const z2=s.z2!==undefined?s.z2:load-s.pv-s.bat;
  const z1=s.z1!==undefined?s.z1:z2+s.wp;
@@ -61,9 +61,12 @@ function draw(s){
   else{const ig=el("g",{transform:"translate(-11,-26) scale(0.92)"},g);
    el("path",{d:icon,class:"ico2",stroke:col},ig)}
   el("text",{y:16,class:"val"},g).textContent=val;
-  const up=["pv","bat"].includes(k);
-  el("text",{y:up?-76:66,class:"lbl"},g).textContent=label;
-  if(sub)el("text",{y:up?-60:82,class:"lbl",fill:col},g).textContent=sub;
+  const up=(COMPACT?["netz","pv","bat"]:["pv","bat"]).includes(k);
+  const side=COMPACT&&k=="hub";
+  if(side){const t=el("text",{x:58,y:-2,class:"lbl"},g);t.textContent=label;t.style.textAnchor="start";
+   if(sub){const u=el("text",{x:58,y:14,class:"lbl"},g);u.textContent=sub;u.style.textAnchor="start";u.style.fill=col}}
+  else{el("text",{y:up?-76:66,class:"lbl"},g).textContent=label;
+  if(sub)el("text",{y:up?-60:82,class:"lbl",fill:col},g).textContent=sub;}
  };
  const dirTxt=w=>w>=20?"Bezug":w<=-20?"Einspeisung":"";
  node("netz","M12 2v20M7 22l5-20 5 20M8 9h8M9.5 14.5h5M4 6h16","Netz",fmt(z1),z1>=0?C.grid:C.pv,dirTxt(z1));
@@ -97,7 +100,8 @@ svg{width:100%;height:auto;display:block}
 .node .lbl{font-size:12px;fill:var(--mut);paint-order:stroke;stroke:#0d1430;stroke-width:6px;stroke-linejoin:round}
 .node .ico{font-size:22px}
 </style><div class="card ${c.glass?"glass":""}"><svg viewBox="0 0 860 640"></svg></div>`;
-   svg=this._svg=this._root.querySelector("svg");}}
+   svg=this._svg=this._root.querySelector("svg");
+   new ResizeObserver(()=>{const w=this.clientWidth;if(!w)return;const cm=w<640;if(cm!==this._cm){this._cm=cm;this._sig=null;if(this._last)this._render()}}).observe(this);}}
  set hass(h){const c=this._c;const v=k=>{const e=c[k]&&h.states[c[k]];const n=e?parseFloat(e.state):NaN;return isNaN(n)?0:n};
   const z2=v("z2")-v("z2_out"),pv=Math.max(0,v("pv")),bat=v("bat");
   const eg=Math.max(0,v("eg")),og=Math.max(0,v("og")),allg=Math.max(0,v("allg"));
@@ -105,13 +109,14 @@ svg{width:100%;height:auto;display:block}
   const wb=c.wb?Math.max(0,v("wb")):Math.max(0,z2+pv+bat-home);
   const s={pv,bat,eg,og,allg,wb,wp:Math.max(0,v("wp")),soc:Math.round(v("soc"))};
   const sig=[pv,bat,eg,og,allg,wb,s.wp,z2,v("z1"),s.soc].map(x=>Math.round(x/40)).join("|");
-  if(sig===this._sig)return;this._sig=sig;svg=this._svg;
-  s.z2=z2;s.z1=v("z1");draw(s)}
+  if(sig===this._sig)return;this._sig=sig;
+  s.z2=z2;s.z1=v("z1");this._last=s;this._render()}
+ _render(){svg=this._svg;COMPACT=!!this._cm;P=COMPACT?P_COMPACT:P_WIDE;draw(this._last)}
  getCardSize(){return 7}
  static getStubConfig(){return{}}
 }
 customElements.define("zaehlerkaskade-flow-card",ZaehlerkaskadeFlowCard);
 window.customCards=window.customCards||[];
-console.info("%c ZAEHLERKASKADE-FLOW-CARD %c v1.1.0","color:#fff;background:#3b82f6","");
+console.info("%c ZAEHLERKASKADE-FLOW-CARD %c v1.2.0","color:#fff;background:#3b82f6","");
 window.customCards.push({type:"zaehlerkaskade-flow-card",name:"Zaehlerkaskade Stromfluss"});
 })();
