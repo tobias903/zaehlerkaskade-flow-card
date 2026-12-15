@@ -3,7 +3,7 @@
 const NS="http://www.w3.org/2000/svg";
 const C={grid:"#5aa9ff",pv:"#ffc542",bat:"#3ddc97",wp:"#ff8a3d",eg:"#e6d65a",og:"#b57bff",allg:"#e46fb5",wb:"#4fd6d0"};
 const P={ // node positions
- netz:[90,260],z1:[290,260],z2:[500,260],hub:[700,260],
+ netz:[90,260],z1:[290,260],hub:[700,260],
  pv:[700,110],bat:[540,110],wp:[290,500],
  eg:[980,80],og:[980,225],allg:[980,380],wb:[980,535]};
 let svg;
@@ -27,9 +27,8 @@ function draw(s){
  // Flüsse: [von,nach,Watt (+ in Richtung von→nach), Farbe]
  const flows=[
   ["netz","z1",z1,z1>=0?C.grid:C.pv],
-  ["z1","z2",z2,z2>=0?C.grid:C.pv],
   ["z1","wp",s.wp,C.wp],
-  ["z2","hub",z2,z2>=0?C.grid:C.pv],
+  ["z1","hub",z2,z2>=0?C.grid:C.pv],
   ["pv","hub",s.pv,C.pv],
   ["bat","hub",s.bat,C.bat],
   ["hub","eg",s.eg,C.eg],["hub","og",s.og,C.og],["hub","allg",s.allg,C.allg],["hub","wb",s.wb,C.wb]];
@@ -62,14 +61,14 @@ function draw(s){
   else{const ig=el("g",{transform:"translate(-11,-26) scale(0.92)"},g);
    el("path",{d:icon,class:"ico2",stroke:col},ig)}
   el("text",{y:16,class:"val"},g).textContent=val;
-  const up=["pv","bat","z1"].includes(k);
-  el("text",{y:up?-60:66,class:"lbl"},g).textContent=label;
-  if(sub)el("text",{y:up?-76:82,class:"lbl",fill:col},g).textContent=sub;
+  const up=["pv","bat"].includes(k);
+  el("text",{y:up?-76:66,class:"lbl"},g).textContent=label;
+  if(sub)el("text",{y:up?-60:82,class:"lbl",fill:col},g).textContent=sub;
  };
  const dirTxt=w=>w>=20?"Bezug":w<=-20?"Einspeisung":"";
  node("netz","M12 2v20M7 22l5-20 5 20M8 9h8M9.5 14.5h5M4 6h16","Netz",fmt(z1),z1>=0?C.grid:C.pv,dirTxt(z1));
- node("z1","1","Zähler 1",fmt(z1),C.grid,"Haus + WP");
- node("z2","2","Zähler 2",fmt(z2),z2>=0?C.grid:C.pv,"ohne WP");
+ const jg=el("g",{transform:`translate(${P.z1[0]},${P.z1[1]})`});
+ el("circle",{r:6,fill:"#0d1430",stroke:C.grid,"stroke-width":2},jg);
  node("hub","M3 12l9-8 9 8M5.5 10.5V21h13V10.5M10 21v-6h4v6","Haus",fmt(load),"#cfd8ff","Verbrauch");
  node("pv","M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8","PV",fmt(s.pv),C.pv);
  node("bat","M5 7h12v10H5zM17 10h2.5v4H17zM8 10v4M11 10v4","Batterie "+s.soc+" %",fmt(s.bat),C.bat,s.bat>20?"entlädt":s.bat<-20?"lädt":"");
@@ -89,14 +88,15 @@ class ZaehlerkaskadeFlowCard extends HTMLElement{
   if(!this._root){this._root=this.attachShadow({mode:"open"});
    this._root.innerHTML=`<style>
 :host{display:block}
-.card{border:1px solid rgba(255,255,255,.14);border-radius:24px;background:linear-gradient(160deg,rgba(20,30,60,.75),rgba(12,16,34,.75));backdrop-filter:blur(18px);padding:10px;--tx:#e8ecf6;--mut:#8f9ab5}
+.card.glass .node .lbl{stroke:none}
+.card.glass{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));backdrop-filter:blur(18px)}.card{border:1px solid rgba(255,255,255,.14);border-radius:24px;background:linear-gradient(160deg,#16213f,#0d1430);padding:10px;--tx:#e8ecf6;--mut:#8f9ab5}
 svg{width:100%;height:auto;display:block}
 .node .ring{stroke-width:2}.node .base{fill:#111a35}.node .tint{fill:rgba(255,255,255,.05)}.node .ico2{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.node .tag{font-size:19px;font-weight:600;letter-spacing:.04em}
 .node text{fill:var(--tx);text-anchor:middle}
 .node .val{font-size:17px;font-weight:600}
 .node .lbl{font-size:12px;fill:var(--mut);paint-order:stroke;stroke:#0d1430;stroke-width:6px;stroke-linejoin:round}
 .node .ico{font-size:22px}
-</style><div class="card"><svg viewBox="0 0 1100 640"></svg></div>`;
+</style><div class="card ${c.glass?"glass":""}"><svg viewBox="0 0 1100 640"></svg></div>`;
    svg=this._svg=this._root.querySelector("svg");}}
  set hass(h){const c=this._c;const v=k=>{const e=c[k]&&h.states[c[k]];const n=e?parseFloat(e.state):NaN;return isNaN(n)?0:n};
   const z2=v("z2")-v("z2_out"),pv=Math.max(0,v("pv")),bat=v("bat");

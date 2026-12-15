@@ -11,6 +11,7 @@ Netz → Zaehler 1 (Haus + Waermepumpe) → Zaehler 2 (alles ausser WP) → PV, 
 ## Konfiguration
 ```yaml
 type: custom:zaehlerkaskade-flow-card
+glass: false     # true = transparente Glas-Optik fuer Glass-Dashboards
 entities:        # optional, Standardwerte siehe unten
   z1: sensor.sm_all_total_active_power
   z2: sensor.solarnet_leistung_netzbezug
